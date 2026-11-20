@@ -133,7 +133,10 @@ class API extends BaseAPI {
     // Clean shared memory.
     sharedMem.fill(0);
 
-    return str;
+    // Pyodide reads '' as an empty line; only undefined means end of input.
+    // Terminal lines always end in a newline, so '' only occurs at the end of
+    // redirected input.
+    return str === '' ? undefined : str;
   }
 
   /**
