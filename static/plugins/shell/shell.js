@@ -278,20 +278,21 @@ export default class ShellPlugin extends TerraPlugin {
    * @returns {Promise<number>} The exit status.
    */
   run = async (line, nested = false) => {
-    const { stages, redirect } = this.parse(line);
+    const { stages, redirect, input } = this.parse(line);
+    const content = input === null ? null : await this.readFileArg('sh', input);
 
     if (stages.some((cmd) => this.isProgram(cmd[0]))) {
       if (stages.length > 1) {
         throw new ShellError('piping into a program is not supported');
       }
       if (redirect) {
-        throw new ShellError('redirection is not supported for programs');
+        throw new ShellError('output redirection is not supported for programs');
       }
-      return this.runProgram(stages[0], nested);
+      return this.runProgram(stages[0], nested, content);
     }
 
     // Builtin pipeline: feed each stage's stdout into the next stage's stdin.
-    let stdin = '';
+    let stdin = content ?? '';
     for (const cmd of stages) {
       stdin = await this.runBuiltin(cmd, stdin);
     }
@@ -349,15 +350,17 @@ export default class ShellPlugin extends TerraPlugin {
    *
    * @param {string[]} argv - The tokenized command, e.g. ['./hello', 'alice'].
    * @param {boolean} [nested] - True when make already holds the terminal.
+   * @param {?string} [stdin] - Input to give the program instead of the
+   * terminal. Ignored by make.
    * @returns {Promise<number>} The exit status.
    */
-  runProgram = async (argv, nested = false) => {
+  runProgram = async (argv, nested = false, stdin = null) => {
     const [name] = argv;
 
     const start = () => {
       if (name === MAKE) return this.make(argv);
-      if (this.isPath(name)) return this.exec(argv);
-      return this.launchCommand(argv);
+      if (this.isPath(name)) return this.exec(argv, stdin);
+      return this.launchCommand(argv, stdin);
     };
 
     return nested ? start() : this.launch(start);
@@ -556,9 +559,10 @@ export default class ShellPlugin extends TerraPlugin {
    * argv[0] is the command as typed
    *
    * @param {string[]} argv - The tokenized command.
+   * @param {?string} [stdin] - Input to give the program, or null for the terminal.
    * @returns {Promise<number>} The program's exit status.
    */
-  exec = async (argv) => {
+  exec = async (argv, stdin = null) => {
     const [cmd, ...args] = argv;
     const path = this.resolvePath(cmd);
 
@@ -571,7 +575,7 @@ export default class ShellPlugin extends TerraPlugin {
       throw new ShellError(`${cmd}: Permission denied`);
     }
 
-    return Terra.app.execBinary(path, args, cmd);
+    return Terra.app.execBinary(path, args, cmd, { stdin });
   }
 
   /**
@@ -580,9 +584,10 @@ export default class ShellPlugin extends TerraPlugin {
    * worker runs; the shell only supplies where it runs.
    *
    * @param {string[]} argv - The tokenized command.
+   * @param {?string} [stdin] - Input to give the program, or null for the terminal.
    * @returns {Promise<number>} The program's exit status.
    */
-  launchCommand = async (argv) => {
+  launchCommand = async (argv, stdin = null) => {
     const { proglang, parse } = Terra.app.langWorkerClient.getShellCommand(argv[0]);
 
     let spec;
@@ -599,6 +604,7 @@ export default class ShellPlugin extends TerraPlugin {
     return Terra.app.runCommand(proglang, spec, argv.join(' '), {
       cwd: this.cwd,
       fromShell: true,
+      stdin,
     });
   }
 
@@ -768,13 +774,22 @@ export default class ShellPlugin extends TerraPlugin {
 
   /**
    * Parse a command line into pipeline stages and an optional redirection.
-   * Redirection ('>' or '>>') is only recognized at the end of the line.
+   * Output redirection ('>' or '>>') is only recognized at the end of the
+   * line. Input redirection ('< file') is recognized anywhere.
    *
    * @param {string} line
-   * @returns {{ stages: string[][], redirect: ?{op: string, file: string} }}
+   * @returns {{ stages: string[][], redirect: ?{op: string, file: string},
+   * input: ?string }}
    */
   parse = (line) => {
     let redirect = null;
+    let input = null;
+
+    const inMatch = line.match(/<\s*(\S+)/);
+    if (inMatch) {
+      input = inMatch[1];
+      line = line.slice(0, inMatch.index) + line.slice(inMatch.index + inMatch[0].length);
+    }
 
     const match = line.match(/(>>|>)\s*(\S+)\s*$/);
     if (match) {
@@ -791,7 +806,7 @@ export default class ShellPlugin extends TerraPlugin {
       throw new ShellError('syntax error: empty command');
     }
 
-    return { stages, redirect };
+    return { stages, redirect, input };
   }
 
   /**

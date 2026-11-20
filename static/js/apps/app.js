@@ -43,6 +43,14 @@ export default class App extends BaseApp {
   _runEndResolver = null;
 
   /**
+   * Holds the input a shell redirect (`< file`) gives the running program, or
+   * null when the program reads from the terminal.
+   *
+   * @type {?string}
+   */
+  _stdinBuffer = null;
+
+  /**
    * Whether the editor should take focus back when the current run ends.
    *
    * @type {boolean}
@@ -474,7 +482,10 @@ export default class App extends BaseApp {
       /**
        * The worker is requesting a line of standard input from the terminal.
        */
-      onRequestStdin: () => this.term ? this.term.waitForInput() : Promise.resolve('\n'),
+      onRequestStdin: () => {
+        if (this._stdinBuffer !== null) return Promise.resolve(this.takeBufferedLine());
+        return this.term ? this.term.waitForInput() : Promise.resolve('\n');
+      },
 
       /**
        * The worker is requesting the content of a single project file.
@@ -530,6 +541,8 @@ export default class App extends BaseApp {
         }
 
         this.view.invalidateActions();
+
+        this._stdinBuffer = null;
 
         // Clean up resolver.
         if (this._runEndResolver) {
@@ -675,6 +688,8 @@ export default class App extends BaseApp {
    * @param {string} [options.cwd] - Working directory, relative to the root.
    * @param {boolean} [options.clearTerm] - Clear the terminal before running.
    * @param {boolean} [options.fromShell] - The user typed this command.
+   * @param {string} [options.stdin] - Input to give the program instead of
+   * reading from the terminal.
    * @returns {Promise<number>} The command's exit status, once it has ended.
    */
   async runCommand(proglang, spec, cmdline, options = {}) {
@@ -693,10 +708,24 @@ export default class App extends BaseApp {
     await this.writeEditorsNow();
     const files = await this.getRunFiles(proglang);
 
+    this._stdinBuffer = options.stdin ?? null;
     const runEnded = new Promise(resolve => { this._runEndResolver = resolve; });
     await this.langWorkerClient.runCommand(
       proglang, spec, options.cwd || '', files, cmdline, !options.fromShell);
     return runEnded;
+  }
+
+  /**
+   * Removes the next line from the redirected input and returns it with its
+   * newline. Returns '' (end of input) once nothing is left.
+   *
+   * @returns {string}
+   */
+  takeBufferedLine() {
+    const end = this._stdinBuffer.indexOf('\n');
+    const line = end === -1 ? this._stdinBuffer : this._stdinBuffer.slice(0, end + 1);
+    this._stdinBuffer = this._stdinBuffer.slice(line.length);
+    return line;
   }
 
   /**
@@ -706,9 +735,12 @@ export default class App extends BaseApp {
    * @param {string} path - The (VFS-absolute) path of the binary.
    * @param {string[]} args - The command-line arguments.
    * @param {string} [cmd] - The command as the user typed it, used as argv[0].
+   * @param {object} [options]
+   * @param {string} [options.stdin] - Input to give the program instead of
+   * reading from the terminal.
    * @returns {Promise<number>} The program's exit status, once it has ended.
    */
-  async execBinary(path, args = [], cmd = path) {
+  async execBinary(path, args = [], cmd = path, options = {}) {
     if (!(await this.vfs.isTempBinary(path))) {
       throw new Error(`cannot run '${path}': not an executable`);
     }
@@ -724,6 +756,7 @@ export default class App extends BaseApp {
     await this.writeEditorsNow();
     const files = await this.getRunFiles('c');
 
+    this._stdinBuffer = options.stdin ?? null;
     const runEnded = new Promise(resolve => { this._runEndResolver = resolve; });
     await this.langWorkerClient.runBinary(cmd, binary, args, files, path, false);
     return runEnded;
