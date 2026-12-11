@@ -187,6 +187,11 @@
   padding: 0 4px;
 }
 
+.notebook-outputs {
+  /* Counts the margins of outputs in the height that is kept during a run. */
+  display: flow-root;
+}
+
 .notebook-outputs > * {
   margin: 6px 4px;
 }

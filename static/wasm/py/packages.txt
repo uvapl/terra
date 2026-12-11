@@ -13,6 +13,7 @@
 numpy
 pandas
 matplotlib
+seaborn
 pytest
 mypy
 mypy-extensions

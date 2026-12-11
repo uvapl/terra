@@ -296,11 +296,13 @@ export default class Cell {
     else this._setCount(this.data.execution_count ?? ' ');
   }
 
+  /** Start a run. The old outputs stay visible until there are new ones. */
   startRun(count) {
+    this._running = true;
+    this.outputsEl.style.minHeight = `${this.outputsEl.offsetHeight}px`;
     this.data.outputs = [];
     this.data.execution_count = count;
     this._setCount('*');
-    this.renderOutputs();
   }
 
   endRun() {
@@ -308,6 +310,17 @@ export default class Cell {
     this._inputEl = null;
     this._setCount(this.data.execution_count);
     this.renderOutputs();
+    this._running = false;
+    this._releaseHeight();
+  }
+
+  /** Let the outputs shrink, once new images have their size. */
+  async _releaseHeight() {
+    const images = [...this.outputsEl.querySelectorAll('img')];
+    if (images.length > 0) {
+      await Promise.allSettled(images.map((image) => image.decode()));
+    }
+    if (!this._running) this.outputsEl.style.minHeight = '';
   }
 
   /** Show that this cell has not run since Python started. */

@@ -174,6 +174,9 @@ def _represent(value):
     for mime, method in _REPRS.items():
         function = getattr(value, method, None)
         content = function() if callable(function) else None
+        # Jupyter also allows a pair of content and metadata.
+        if isinstance(content, tuple):
+            content = content[0]
         if isinstance(content, bytes):
             content = _encode(content)
         if isinstance(content, str):
