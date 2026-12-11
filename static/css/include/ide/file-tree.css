@@ -10,6 +10,9 @@
   -webkit-user-select: none;
   display: flex;
   flex-direction: column;
+  margin-bottom: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
 }
 
 .file-tree {
@@ -322,8 +325,6 @@
   border-top: 1px solid var(--border-color);
   background-color: #ffb7b3;
   color: var(--color-black);
-  border-bottom-left-radius: 0.25rem;
-  border-bottom-right-radius: 0.25rem;
   hyphens: auto;
 }
 
