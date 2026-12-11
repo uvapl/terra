@@ -167,7 +167,7 @@ export default class CommandRegistry {
     if (cmd.exec) {
       cmd.exec(ctx);
     } else if (cmd.command && ctx.editor) {
-      ctx.editor.editor.execCommand(cmd.command);
+      ctx.editor.execCommand(cmd.command);
     }
   }
 

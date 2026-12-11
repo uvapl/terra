@@ -101,6 +101,15 @@ export default class EditorTab extends FileTab {
   }
 
   /**
+   * Execute one of the editor's own commands.
+   *
+   * @param {string} name - The Ace command name.
+   */
+  execCommand = (name) => {
+    this.editor.execCommand(name);
+  }
+
+  /**
    * Register a callback function when a command is executed.
    *
    * @param {Function} callback - Function to be invoked.

@@ -13,6 +13,14 @@
 ////////////////////////////////////////////////////////////////////////////////
 
 /**
+ * Whether the Run button stops something now. A tab that runs its own code,
+ * such as a notebook, has a `runner` with `busy`, `run()` and `stop()`.
+ */
+const isRunning = ({ app, editor }) => (
+  app.getRunStatus() === 'running' || !!editor?.runner?.busy
+);
+
+/**
  * Build the run-button command. The only per-variant difference is whether the
  * terminal is cleared before each run (the embed variant clears; the rest do
  * not), so that is parameterised here.
@@ -23,17 +31,24 @@
 export const makeRunButtonCommand = (runOptions = {}) => ({
   name: 'runTab',
   button: { id: 'run-code', label: 'Run', class: 'primary-btn run-user-code-btn', position: -100 },
-  isAvailable: ({ app }) => {
+  isAvailable: ({ app, editor }) => {
     const $button = $('#run-code');
-    if (app.getRunStatus() == "running") {
+    if (isRunning({ app, editor })) {
       $button.text('Stop').removeClass('primary-btn').addClass('danger-btn');
       return true;
     } else {
       $button.text('Run').removeClass('danger-btn').addClass('primary-btn');
     }
-    return app.canRunActiveTab();
+    return !!editor?.runner || app.canRunActiveTab();
   },
-  exec: ({ app }) => app.getRunStatus() === "running" ? app.stopProgram() : app.runActiveTab(runOptions),
+  exec: ({ app, editor }) => {
+    if (app.getRunStatus() === 'running') return app.stopProgram();
+
+    const runner = editor?.runner;
+    if (runner) return runner.busy ? runner.stop() : runner.run();
+
+    return app.runActiveTab(runOptions);
+  },
 });
 
 /** The default run-button command (no terminal clear), used by most variants. */

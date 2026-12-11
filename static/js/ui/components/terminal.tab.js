@@ -356,6 +356,11 @@ export default class TerminalTab extends BaseTab {
     this.scheduleFit();
   };
 
+  /** Draw all lines again, as lines drawn off-screen have the wrong spacing. */
+  redraw = () => {
+    this.terminalInstance.refresh(0, this.terminalInstance.rows - 1);
+  };
+
   /**
    * Acquire keyboard input for a given owner. Any subsequent keystroke or
    * paste is routed to the supplied handlers until the same owner releases it.

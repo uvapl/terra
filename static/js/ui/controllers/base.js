@@ -207,6 +207,15 @@ export default class BaseController {
     this.layout.addFileTab(filepath);
   }
 
+  /**
+   * Hide or show the output area. Only the IDE's layout can do this.
+   *
+   * @param {boolean} hidden
+   */
+  setOutputHidden(hidden) {
+    this.layout.setOutputHidden(hidden);
+  }
+
   addCanvasTab(opts) {
     return this.layout.addCanvasTab(opts);
   }

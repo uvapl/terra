@@ -83,6 +83,71 @@ export default class FlexibleLayout extends Layout {
     this._afterOrientationChanged();
   }
 
+  /** Whether the output area is hidden. */
+  _outputHidden = false;
+
+  /** Whether the output area can be hidden yet. */
+  _structureReady = false;
+
+  /**
+   * Hide the output area and give its space to the editors, or show it again.
+   * The output keeps its size while hidden, so the terminal does not reflow.
+   *
+   * @param {boolean} hidden
+   */
+  setOutputHidden(hidden) {
+    if (this._outputHidden === hidden) return;
+    this._outputHidden = hidden;
+    this._applyOutputHidden();
+    if (!hidden) this.term?.redraw();
+  }
+
+  _applyOutputHidden() {
+    if (!this._structureReady) return;
+
+    const main = this.getMainContainer();
+    const output = main?.contentItems?.find((item) => item.id === OUTPUT_AREA_ID);
+    if (!output) return;
+
+    output.element.classList.toggle('output-hidden', this._outputHidden);
+
+    if (this._outputHidden) {
+      // Overrides the row or column's own method for as long as it is hidden.
+      main.calculateAbsoluteSizes = () => this._sizesWithoutOutput(main);
+    } else {
+      delete main.calculateAbsoluteSizes;
+    }
+
+    main.updateSize(false);
+  }
+
+  /**
+   * Calculate the sizes of the items in the main container, dividing the full
+   * space among the editors.
+   *
+   * @param {ContentItem} main
+   * @returns {object} See GoldenLayout's calculateAbsoluteSizes().
+   */
+  _sizesWithoutOutput(main) {
+    const sizes = Object.getPrototypeOf(main).calculateAbsoluteSizes.call(main);
+    const isEditor = main.contentItems.map((item) => item.id !== OUTPUT_AREA_ID);
+    const total = (values) => values.reduce((sum, value) => sum + value, 0);
+
+    const editorCount = isEditor.filter(Boolean).length;
+    const editorSize = total(sizes.itemSizes.filter((_, i) => isEditor[i]));
+    if (editorSize <= 0) return sizes;
+
+    const { width, height } = main.element.getBoundingClientRect();
+    const splitters = (editorCount - 1) * this.layoutConfig.dimensions.borderWidth;
+    const available = (main.isColumn ? height : width) - splitters;
+
+    const itemSizes = sizes.itemSizes.map((size, i) => (
+      isEditor[i] ? Math.floor(size / editorSize * available) : size
+    ));
+
+    return { ...sizes, itemSizes, additionalPixel: 0 };
+  }
+
   /**
    * Bring the menu, the output toggle and the components' geometry back in line
    * with the orientation.
@@ -91,6 +156,7 @@ export default class FlexibleLayout extends Layout {
     $('#menu-item--orientation-horizontal').toggleClass('active', !this.vertical);
     $('#menu-item--orientation-vertical').toggleClass('active', this.vertical);
 
+    this._applyOutputHidden();
     this._scheduleOutputControlsRefresh();
     this.refresh();
   }
@@ -101,6 +167,8 @@ export default class FlexibleLayout extends Layout {
    */
   _initStructureControls() {
     this._ensureOutputWrapper();
+    this._structureReady = true;
+    this._applyOutputHidden();
     this._tagAreas();
     if (this.renderOutputArrangeControls()) {
       const { sig, firstEl } = this._outputSignature();

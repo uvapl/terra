@@ -1,0 +1,251 @@
+:root {
+  --notebook-code-bg: #efedeb;
+  --notebook-gutter-bg: #f6f5f3;
+  --notebook-editable-color: #3fa66b;
+}
+
+:root.dark-mode {
+  --notebook-code-bg: #1e2228;
+  --notebook-gutter-bg: #272c34;
+}
+
+.notebook {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-bg);
+  color: var(--fg);
+  font-size: var(--notebook-font-size, 16px);
+}
+
+.exceeded-filesize .notebook {
+  display: none;
+}
+
+/* These buttons in the main toolbar have no icon. */
+.toolbar .notebook-btn::before,
+.toolbar:not(.notebook-active) .notebook-btn {
+  display: none;
+}
+
+.notebook-cell-buttons .button {
+  background: var(--muted-bg);
+}
+
+.notebook-message {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 20;
+  padding: 8px 14px;
+  border-radius: var(--border-radius);
+  background: var(--fg);
+  color: var(--surface-bg);
+  font-size: 14px;
+  transform: translate(-50%, 0);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+
+.notebook-message.shown {
+  opacity: 1;
+  visibility: visible;
+}
+
+.notebook-cells {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 16px 100px;
+}
+
+.notebook-cell {
+  display: flex;
+  position: relative;
+  margin-bottom: 20px;
+  border-radius: var(--border-radius);
+  /* Hides the cells that slide past below this one. */
+  background: var(--surface-bg);
+  outline: 1px solid transparent;
+  outline-offset: 4px;
+}
+
+.notebook-cell.selected {
+  outline-color: var(--drop-target-color);
+}
+
+.notebook-count {
+  flex: 0 0 3.5em;
+  padding: 7px 6px 0 0;
+  color: var(--fg-muted);
+  font: 12px monospace;
+  text-align: right;
+}
+
+.notebook-body {
+  flex: 1;
+  min-width: 0;
+  /* Marks the cells that can be edited. */
+  border-left: 4px solid var(--notebook-editable-color);
+  padding-left: 4px;
+}
+
+.notebook-cell.readonly .notebook-body {
+  border-left-color: transparent;
+}
+
+.notebook-editor {
+  border: 1px solid var(--line-color);
+  border-radius: var(--border-radius);
+}
+
+/* Looks like the editor that is created later. */
+.notebook-editor:not(.ace_editor) {
+  box-sizing: border-box;
+  padding: 3px 4px;
+  overflow: hidden;
+  line-height: 1.375;
+  font-family: Monaco, Menlo, "Ubuntu Mono", Consolas, "Source Code Pro", monospace;
+  white-space: pre;
+}
+
+.notebook-editor.ace_focus {
+  border-color: var(--drop-target-color);
+}
+
+.notebook-cell.code .notebook-editor {
+  background-color: var(--notebook-code-bg) !important;
+}
+
+/* Every code cell has room for line numbers, so that its code stays in place
+   when the cell is selected and the numbers appear. */
+.notebook-editor .ace_gutter {
+  background: var(--notebook-gutter-bg) !important;
+}
+
+.notebook-editor .ace_gutter-cell {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.notebook-cell:not(.selected) .ace_gutter {
+  visibility: hidden;
+}
+
+.notebook-cell.readonly .ace_cursor {
+  display: none !important;
+}
+
+.notebook-cell-buttons {
+  display: none;
+  position: absolute;
+  top: -15px;
+  right: 8px;
+  z-index: 10;
+}
+
+.notebook-cell:hover .notebook-cell-buttons,
+.notebook-cell.selected .notebook-cell-buttons {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notebook-cell-buttons .button + .button {
+  margin-left: 0;
+}
+
+.notebook-formats {
+  display: flex;
+}
+
+.notebook-formats .button:first-child {
+  border-radius: var(--border-radius) 0 0 var(--border-radius);
+}
+
+.notebook-formats .button:last-child {
+  border-radius: 0 var(--border-radius) var(--border-radius) 0;
+}
+
+.notebook-cell-buttons .notebook-formats .button.active {
+  background: var(--drop-target-color);
+  color: var(--color-white);
+}
+
+.notebook-badge {
+  padding: 3px 6px;
+  border-radius: var(--border-radius);
+  background: var(--fg-muted);
+  color: var(--surface-bg);
+  font-size: 12px;
+}
+
+.notebook-rendered {
+  padding: 0 4px;
+}
+
+.notebook-outputs > * {
+  margin: 6px 4px;
+}
+
+.notebook-text {
+  max-height: 30em;
+  overflow: auto;
+  font-family: Monaco, Menlo, "Ubuntu Mono", Consolas, monospace;
+  font-size: 0.9em;
+  white-space: pre-wrap;
+}
+
+.notebook-error {
+  color: var(--color-error-hover);
+}
+
+.notebook-html {
+  overflow-x: auto;
+  /* Keeps HTML from a notebook inside its own box. */
+  contain: layout paint;
+}
+
+.notebook-html img,
+.notebook-image {
+  max-width: 100%;
+}
+
+.notebook-image {
+  display: block;
+  /* Figures may have dark text on a transparent background. */
+  background: var(--color-white);
+}
+
+.notebook-html table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+
+.notebook-html th,
+.notebook-html td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--line-color);
+}
+
+.notebook-html code,
+.notebook-html pre {
+  background: var(--surface-alt-bg);
+}
+
+.notebook-input {
+  width: calc(100% - 8px);
+  margin: 0 4px;
+  padding: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-bg);
+  color: var(--fg);
+  font: 0.9em monospace;
+}
+
+.notebook-editor:not(.ace_focus) .ace_cursor {
+  display: none !important;
+}

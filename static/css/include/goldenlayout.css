@@ -321,3 +321,17 @@
 .lm_header .lm_tab .lm_close_tab::before {
   content: '\00d7';
 }
+
+/* The output area while it is hidden. It stays off-screen at its own size, and
+   the splitter beside it disappears too. */
+.output-hidden {
+  position: absolute !important;
+  top: 0;
+  left: -99999px;
+  visibility: hidden;
+}
+
+.lm_splitter:has(+ .output-hidden),
+.output-hidden + .lm_splitter {
+  display: none;
+}

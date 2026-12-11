@@ -10,6 +10,7 @@ const plugins = [
   'karel',
   'rover',
   'edit_history',
+  'notebook',
 ];
 
 loadPlugins(plugins).then(() => {

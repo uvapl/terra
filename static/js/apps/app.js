@@ -4,6 +4,7 @@ import { FileExistsError, FileNotFoundError, FileTooLargeError } from '../fs/vfs
 import BaseApp from './app.base.js';
 import { triggerPluginEvent, triggerPluginEventFor } from '../lib/plugin-manager.js';
 import { MAX_FILE_SIZE } from '../constants.js';
+import { isEditorKind, registerFileTab } from '../ui/layouts/tab-config.js';
 
 /**
  * The toolbar buttons the app puts there itself, keyed by the name a config
@@ -128,6 +129,8 @@ export default class App extends BaseApp {
    * @param {EditorTab} editorComponent - The editor component instance.
    */
   async onSwitchToEditorTab(editorComponent) {
+    triggerPluginEvent('onEditorShow', editorComponent);
+
     if (editorComponent.ready) {
       this.createLangWorker(editorComponent.proglang);
     }
@@ -343,6 +346,18 @@ export default class App extends BaseApp {
    */
   registerLangWorker(proglang, workerPath, pluginName) {
     this.langWorkerClient.registerLang(proglang, workerPath, pluginName);
+  }
+
+  /**
+   * Register a tab that opens files with the given extension. Plugins call
+   * this from onAppInit, before the layout is built.
+   *
+   * @param {string} ext - The file extension.
+   * @param {string} kind - Names the new component type.
+   * @param {function} TabClass - Extends FileTab, see registerFileTab().
+   */
+  registerFileTab(ext, kind, TabClass) {
+    registerFileTab(ext, kind, TabClass);
   }
 
   // ─────────────────────────── Output surfaces ───────────────────────────
@@ -979,7 +994,7 @@ export default class App extends BaseApp {
    */
   reloadOpenFiles() {
     for (const component of this.view.getTabComponents()) {
-      if (component.getComponentName() === 'editor') {
+      if (isEditorKind(component.getComponentName())) {
         this.onEditorReloadRequested(component);
       } else if (component.getComponentName() === 'image') {
         this.onImageReloadRequested(component);

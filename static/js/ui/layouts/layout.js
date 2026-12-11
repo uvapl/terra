@@ -1,6 +1,5 @@
 import { BASE_FONT_SIZE } from '../../constants.js';
 import {
-  isImageExtension,
   isObject,
   mergeObjects,
 } from '../../lib/helpers.js';
@@ -13,7 +12,10 @@ import { constrainDrops } from './drag-constraints.js';
 import {
   componentTypeOf,
   createTabConfig,
+  fileTabKindFor,
+  getFileTabs,
   isEditorItem,
+  isEditorKind,
   isOutputItem,
 } from './tab-config.js';
 import {
@@ -260,6 +262,9 @@ export default class Layout extends GoldenLayout {
     this.registerComponentConstructor('editor', EditorTab);
     this.registerComponentConstructor('canvas', CanvasTab);
     this.registerComponentConstructor('terminal', TerminalTab);
+    for (const { kind, TabClass } of getFileTabs()) {
+      this.registerComponentConstructor(kind, TabClass);
+    }
 
     // Let GoldenLayout's own ResizeObserver drive sizing from the container
     // element (v2 defaults this off). The window 'resize' that refresh() fires
@@ -337,6 +342,9 @@ export default class Layout extends GoldenLayout {
   /** Hook: set up runtime-restructuring controls after init. No-op in base. */
   _initStructureControls() {}
 
+  /** Hook: hide or show the output area. No-op in base. */
+  setOutputHidden(hidden) {}
+
   /** Hook: re-sync the output controls after a structural change. No-op in base. */
   _scheduleOutputControlsRefresh() {}
 
@@ -400,7 +408,7 @@ export default class Layout extends GoldenLayout {
    * @returns {EditorTab[]} List containing all open editor tabs' components.
    */
   getEditorComponents() {
-    return this.getTabComponents().filter((component) => component instanceof EditorTab);
+    return this.getTabComponents().filter((component) => isEditorKind(component.getComponentName()));
   }
 
   /**
@@ -501,7 +509,7 @@ export default class Layout extends GoldenLayout {
     // the first editor encountered becomes active; a later 'show'/'focus' or
     // activeContentItemChanged overrides it as the user switches editors.
     const instance = tab.componentItem.component;
-    if (!this.getActiveEditor() && instance.getComponentName?.() === 'editor') {
+    if (!this.getActiveEditor() && isEditorKind(instance.getComponentName?.())) {
       this.setActiveEditor(instance);
     }
 
@@ -537,7 +545,7 @@ export default class Layout extends GoldenLayout {
       tab.element.querySelector('.lm_close_tab')?.remove();
     }
 
-    switch (kind) {
+    switch (isEditorKind(kind) ? 'editor' : kind) {
       case 'terminal':
         this.onTermTabCreated(tab);
         break;
@@ -825,7 +833,7 @@ export default class Layout extends GoldenLayout {
   setActiveEditor(editorComponent) {
     this.activeEditor = editorComponent;
 
-    if (editorComponent instanceof EditorTab) {
+    if (isEditorKind(editorComponent?.getComponentName())) {
       const stack = editorComponent.container?.parent?.parent;
       if (stack?.isStack) {
         this._lastEditorStack = stack;
@@ -853,7 +861,7 @@ export default class Layout extends GoldenLayout {
   repointTab(tabComponent, filepath) {
     tabComponent.setPath(filepath); // also updates the title + container state
 
-    if (tabComponent instanceof EditorTab) {
+    if (isEditorKind(tabComponent.getComponentName())) {
       tabComponent.setProgLang();
     }
 
@@ -900,7 +908,8 @@ export default class Layout extends GoldenLayout {
     }
 
     const filename = filepath.split('/').pop();
-    const isImage = isImageExtension(filename);
+    const kind = fileTabKindFor(filename);
+    const isImage = kind === 'image';
 
     // Opening a real editor file replaces the active empty Untitled editor (if
     // any). Images open in the output stack, so they leave the editor untouched.
@@ -913,7 +922,7 @@ export default class Layout extends GoldenLayout {
       this._createEditorTab({
         title: filename,
         componentState: { path: filepath },
-        kind: isImage ? 'image' : 'editor',
+        kind,
         isClosable: this.tabsClosable,
       })
     );

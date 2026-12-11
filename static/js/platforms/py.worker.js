@@ -4,11 +4,12 @@ import { loadPyodide } from '../../wasm/py/pyodide.mjs';
 
 const HOME_DIR = '/home/pyodide';
 
-class API extends BaseAPI {
+export class API extends BaseAPI {
   pyodide = null;
 
   constructor(options) {
     super(options);
+    this.post = options.post;
     this.hostRead = options.hostRead;
     this.sharedMem = options.sharedMem;
     this.newOrModifiedFilesCallback = options.newOrModifiedFilesCallback;
@@ -712,7 +713,16 @@ class API extends BaseAPI {
 // =============================================================================
 
 let api;
-let port;
+let ApiClass = API;
+
+/**
+ * Let a worker script that imports this one run a subclass of API.
+ *
+ * @param {function} cls
+ */
+export function setApiClass(cls) {
+  ApiClass = cls;
+}
 
 const onAnyMessage = async event => {
   // Whether or not a fake prompt + command is echoed on the terminal
@@ -722,8 +732,12 @@ const onAnyMessage = async event => {
     case 'constructor':
       const { port, sharedMem } = event.data.data;
       port.onmessage = onAnyMessage;
-      api = new API({
+      api = new ApiClass({
         sharedMem,
+
+        post(message) {
+          port.postMessage(message);
+        },
 
         hostWrite(s) {
           port.postMessage({ id: 'write', data: s });

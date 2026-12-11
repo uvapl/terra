@@ -249,7 +249,8 @@ export class TerraPlugin {
   // onLayoutLoaded()
   // onEditorTextChanged(editorComponent)
   // onEditorFocus(editorComponent)
-  // onSwitchToEditorTab(editorComponent)
+  // onEditorShow(editorComponent) // before its content is reloaded
+  // onSwitchToEditorTab(editorComponent) // after its content is reloaded
   // onEditorHide(editorComponent)
   // onEditorLoad(editorComponent)
   // onEditorLock(editorComponent)

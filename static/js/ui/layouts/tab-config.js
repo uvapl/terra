@@ -1,3 +1,5 @@
+import { getFileExtension, isImageExtension } from '../../lib/helpers.js';
+
 /**
  * Builder for tab component configurations that GoldenLayout needs.
  *
@@ -23,6 +25,53 @@ export function createTabConfig(config = {}, stateDefaults = {}) {
 }
 
 /**
+ * Maps a file extension to the tab that opens it, for the files that neither
+ * the text editor nor the image tab handles.
+ *
+ * @type {Map<string, { kind: string, TabClass: function }>}
+ */
+const fileTabs = new Map();
+
+/**
+ * Register a tab that opens files with the given extension in the editor area.
+ * The layout treats it as an editor, so it must offer the methods and events
+ * of EditorTab that the app uses.
+ *
+ * @param {string} ext - The file extension.
+ * @param {string} kind - The component type.
+ * @param {function} TabClass - Extends FileTab.
+ */
+export function registerFileTab(ext, kind, TabClass) {
+  fileTabs.set(ext, { kind, TabClass });
+}
+
+/** @returns {Array<{ kind: string, TabClass: function }>} */
+export function getFileTabs() {
+  return [...fileTabs.values()];
+}
+
+/**
+ * Find the component type that opens a file.
+ *
+ * @param {string} filename
+ * @returns {string}
+ */
+export function fileTabKindFor(filename) {
+  if (isImageExtension(filename)) return 'image';
+  return fileTabs.get(getFileExtension(filename))?.kind ?? 'editor';
+}
+
+/**
+ * Whether a component type belongs in the editor area.
+ *
+ * @param {?string} kind
+ * @returns {boolean}
+ */
+export function isEditorKind(kind) {
+  return kind === 'editor' || getFileTabs().some((tab) => tab.kind === kind);
+}
+
+/**
  * The component type of a GoldenLayout node.
  *
  * @param {ComponentItem|object} item - an item object or raw item config
@@ -33,13 +82,13 @@ export function componentTypeOf(item) {
 }
 
 /**
- * Whether the given GoldenLayout node is a (text) editor.
+ * Whether the given GoldenLayout node is an editor.
  *
  * @param {ContentItem|object} item - an item object or raw item config
  * @returns {boolean}
  */
 export function isEditorItem(item) {
-  return componentTypeOf(item) === 'editor';
+  return isEditorKind(componentTypeOf(item));
 }
 
 /**
@@ -51,5 +100,5 @@ export function isEditorItem(item) {
  */
 export function isOutputItem(item) {
   const type = componentTypeOf(item);
-  return type !== null && type !== 'editor';
+  return type !== null && !isEditorKind(type);
 }

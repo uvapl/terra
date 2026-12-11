@@ -517,7 +517,7 @@ export default class EditHistoryPlugin extends TerraPlugin {
       scope: 'global',
       menuItem: { path: 'File/Show Edit History...', position: 340 },
       isAvailable: ({ app }) => (
-        !!app.view.getActiveEditor() && this._recordingEnabled() && !this.overlay
+        !!app.view.getActiveEditor()?.editor && this._recordingEnabled() && !this.overlay
       ),
       exec: () => this.openOverlay(),
     }]);
@@ -534,7 +534,7 @@ export default class EditHistoryPlugin extends TerraPlugin {
 
     const comp = Terra.app.view.getActiveEditor();
     const path = comp?.getPath();
-    if (!comp || !path || isHistoryFilePath(path)) return;
+    if (!comp?.editor || !path || isHistoryFilePath(path)) return;
 
     // Make sure everything typed so far is part of the history.
     this._commitOpenRevision(comp);
