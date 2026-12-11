@@ -28,7 +28,10 @@ class NotebookAPI extends API {
   async _preloadPackages(spec) {
     try {
       await this.pyodide.loadPackagesFromImports(this.runner.clean(spec.source), {
-        messageCallback: () => {},
+        // Pyodide says "Loading ..." only when a package is not loaded yet.
+        messageCallback: (message) => {
+          if (message.startsWith('Loading ')) this.post({ id: 'notebookLoadingPackages' });
+        },
         checkIntegrity: true,
       });
     } catch (err) {

@@ -63,6 +63,9 @@ export default class Kernel {
       onRunEnded: (status) => this._endRun?.(status),
       onWorkerMessage: (msg) => {
         if (msg.id === 'notebookOutput') this.cell?.addOutput(msg.output);
+        if (msg.id === 'notebookLoadingPackages' && this.count > 1) {
+          this.onLoading('Loading packages…');
+        }
         if (msg.id === 'notebookCellStarted') {
           this.onCellStarted();
           this._endLoading();
@@ -147,17 +150,10 @@ export default class Kernel {
   }
 
   _startLoading() {
-    if (this.count === 1) {
-      this.onLoading('Starting Python…');
-      return;
-    }
-
-    // Most cells start at once, unless they need a package.
-    this._loadingTimer = setTimeout(() => this.onLoading('Loading packages…'), 300);
+    if (this.count === 1) this.onLoading('Starting Python…');
   }
 
   _endLoading() {
-    clearTimeout(this._loadingTimer);
     this.onLoading(null);
   }
 

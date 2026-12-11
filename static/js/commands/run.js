@@ -14,7 +14,8 @@
 
 /**
  * Whether the Run button stops something now. A tab that runs its own code,
- * such as a notebook, has a `runner` with `busy`, `run()` and `stop()`.
+ * such as a notebook, has a `runner` with `busy`, `run()` and `stop()`, and
+ * may set `label` to rename the button.
  */
 const isRunning = ({ app, editor }) => (
   app.getRunStatus() === 'running' || !!editor?.runner?.busy
@@ -37,7 +38,7 @@ export const makeRunButtonCommand = (runOptions = {}) => ({
       $button.text('Stop').removeClass('primary-btn').addClass('danger-btn');
       return true;
     } else {
-      $button.text('Run').removeClass('danger-btn').addClass('primary-btn');
+      $button.text(editor?.runner?.label ?? 'Run').removeClass('danger-btn').addClass('primary-btn');
     }
     return !!editor?.runner || app.canRunActiveTab();
   },

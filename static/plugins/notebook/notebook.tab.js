@@ -86,6 +86,7 @@ export default class NotebookTab extends FileTab {
     // Used by the Run button.
     const { kernel } = this;
     this.runner = {
+      label: 'Run All',
       get busy() { return kernel.busy; },
       run: () => this.runAll(),
       stop: () => this.restart(),
